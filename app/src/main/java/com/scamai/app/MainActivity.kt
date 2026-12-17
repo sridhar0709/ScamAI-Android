@@ -1,6 +1,12 @@
 package com.scamai.app
 
 import android.os.Bundle
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.ui.platform.LocalContext
+import com.google.mlkit.vision.common.InputImage
+import com.google.mlkit.vision.text.TextRecognition
+import com.google.mlkit.vision.text.latin.TextRecognizerOptions
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.*
@@ -39,6 +45,32 @@ private fun ScamAIApp() {
     var online by remember { mutableStateOf(false) }
     var loading by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+    var notice by remember { mutableStateOf("") }
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        if (uri != null) {
+            online = false
+            input = ""
+            result = null
+            mode = ScanMode.SCREENSHOT
+            loading = true
+            notice = "Reading text on this device…"
+            val recognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
+            try {
+                recognizer.process(InputImage.fromFilePath(context, uri))
+                    .addOnSuccessListener {
+                        input = it.text
+                        notice = if (input.isBlank()) "No readable text found." else "Review the extracted text before scanning."
+                    }
+                    .addOnFailureListener { notice = "Could not read the screenshot. Try pasting text." }
+                    .addOnCompleteListener { recognizer.close(); loading = false }
+            } catch (_: Exception) {
+                recognizer.close()
+                loading = false
+                notice = "Could not open this image."
+            }
+        }
+    }
 
     MaterialTheme {
         Scaffold(
@@ -83,14 +115,16 @@ private fun ScamAIApp() {
                 item {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         FilterChip(mode == ScanMode.CONVERSATION, { mode = ScanMode.CONVERSATION }, label = { Text("Chat") })
-                        Text("For screenshots, paste the text from your image.")
+                        OutlinedButton(enabled = !loading, onClick = { picker.launch("image/*") }) { Text("Screenshot") }
                     }
                 }
 
                 item {
+                    if (notice.isNotEmpty()) Text(notice)
                     OutlinedTextField(
+                        enabled = !loading,
                         value = input,
-                        onValueChange = { input = it },
+                        onValueChange = { input = it; result = null },
                         modifier = Modifier.fillMaxWidth().heightIn(min = 160.dp),
                         label = { Text(if (mode == ScanMode.URL) "Paste URL" else "Paste suspicious text") },
                         placeholder = { Text("Paste a message or URL here…") }
@@ -99,7 +133,7 @@ private fun ScamAIApp() {
 
                 item {
                     Button(
-                        enabled = input.isNotBlank() && !loading && mode != ScanMode.SCREENSHOT,
+                        enabled = input.isNotBlank() && !loading,
                         modifier = Modifier.fillMaxWidth(),
                         onClick = {
                             loading = true
@@ -230,4 +264,5 @@ private object ApiClient {
     private fun String.toMediaTypeOrNull() =
         this.toMediaType()
 }
+
 

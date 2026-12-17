@@ -30,6 +30,4 @@ The first APK version provides:
 - online API switching
 - result explanations
 
-Screenshot capture/upload UI should be connected to `/v1/analyze/screenshot`
-in the next Android iteration.
-
+Choose Screenshot to extract Latin text with bundled ML Kit. Picking a photo turns off online mode. Review or redact the extracted text before choosing Analyze. No image upload is performed. The optional API receives text only when explicitly enabled.
