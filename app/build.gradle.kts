@@ -8,7 +8,10 @@ android {
     namespace = "com.scamai.app"
     compileSdk = 35
 
+    val endpoint = providers.gradleProperty("SCAMAI_URL").orElse("").get().trimEnd('/')
+    require(endpoint.isEmpty() || Regex("""https://[A-Za-z0-9.-]+(:[0-9]+)?(/[A-Za-z0-9._~-]+)*""").matches(endpoint))
     defaultConfig {
+        buildConfigField("String", "SCAMAI_URL", "\"$endpoint\"")
         applicationId = "com.scamai.app"
         minSdk = 26
         targetSdk = 35
@@ -29,8 +32,8 @@ android {
     kotlinOptions { jvmTarget = "17" }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
     buildFeatures {
-        compose = true
         buildConfig = true
+        compose = true
     }
 }
 
@@ -50,3 +53,5 @@ dependencies {
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
 }
+
+

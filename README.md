@@ -8,7 +8,7 @@ Hybrid Android client for ScamAI.
 Runs a lightweight detector directly on the phone. It does not require a network connection.
 
 ### Online
-Sends text to the ScamAI production API for the full Stage 1-6 pipeline.
+Sends text to your configured API for the full Stage 1-6 pipeline.
 
 ## Build
 
@@ -19,18 +19,7 @@ For local builds, use Android Studio or a machine with Android SDK/Gradle.
 
 ## Configure the production API
 
-Edit:
-
-`app/src/main/java/com/scamai/app/MainActivity.kt`
-
-and replace:
-
-`https://YOUR-SCAMAI-DOMAIN.example`
-
-with your real HTTPS API endpoint.
-
-For a real release, move the endpoint into `BuildConfig` or a secure build
-configuration and add your production API authentication strategy.
+Set SCAMAI_URL in your local Gradle properties to a trusted HTTPS endpoint and rebuild. With no endpoint the switch stays disabled. Requests run on the IO dispatcher. The endpoint is public build metadata. Never embed credentials. Use synthetic text until you have verified the API and its privacy controls.
 
 ## Current scope
 
@@ -43,3 +32,4 @@ The first APK version provides:
 
 Screenshot capture/upload UI should be connected to `/v1/analyze/screenshot`
 in the next Android iteration.
+

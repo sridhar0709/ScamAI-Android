@@ -48,13 +48,13 @@ private fun ScamAIApp() {
                         Column {
                             Text("ScamAI")
                             Text(
-                                if (online) "Online intelligence" else "Offline protection",
+                                if (!ApiClient.configured) "Offline only" else if (online) "Online intelligence" else "Offline protection",
                                 style = MaterialTheme.typography.labelSmall
                             )
                         }
                     },
                     actions = {
-                        Switch(checked = online, onCheckedChange = { online = it })
+                        Switch(enabled = ApiClient.configured && !loading, checked = online, onCheckedChange = { online = it })
                     }
                 )
             }
@@ -83,7 +83,7 @@ private fun ScamAIApp() {
                 item {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         FilterChip(mode == ScanMode.CONVERSATION, { mode = ScanMode.CONVERSATION }, label = { Text("Chat") })
-                        FilterChip(mode == ScanMode.SCREENSHOT, { mode = ScanMode.SCREENSHOT }, label = { Text("Screenshot") })
+                        Text("For screenshots, paste the text from your image.")
                     }
                 }
 
@@ -105,7 +105,7 @@ private fun ScamAIApp() {
                             loading = true
                             scope.launch {
                                 result = if (online) {
-                                    ApiClient.analyze(input)
+                                    kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { ApiClient.analyze(input) }
                                 } else {
                                     OfflineDetector.analyze(input)
                                 }
@@ -184,13 +184,14 @@ private object OfflineDetector {
 
 private object ApiClient {
     // Set this to your deployed HTTPS API when ready.
-    private const val BASE_URL = "https://YOUR-SCAMAI-DOMAIN.example"
+    private val BASE_URL = BuildConfig.SCAMAI_URL.trimEnd('/')
+    val configured = BASE_URL.startsWith("https://") && BASE_URL.length > 8
 
     suspend fun analyze(text: String): ScanResult {
         // Online implementation is intentionally isolated here so the backend
         // URL/authentication can be configured without changing the UI.
         // Until BASE_URL is configured, safely fall back to offline detection.
-        if (BASE_URL.contains("YOUR-SCAMAI-DOMAIN")) {
+        if (!configured) {
             return OfflineDetector.analyze(text)
         }
 
@@ -229,3 +230,4 @@ private object ApiClient {
     private fun String.toMediaTypeOrNull() =
         this.toMediaType()
 }
+
